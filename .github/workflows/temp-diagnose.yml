@@ -1,0 +1,125 @@
+name: TEMP diagnose (remove after fixing)
+
+on:
+  push:
+    branches:
+      - oex
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: Format (diagnose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: 🐦 Install flutter
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          cache: true
+          flutter-version-file: pubspec.yaml
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Code generation
+        run: dart run build_runner build
+
+      - name: Format in place and show every change
+        run: |
+          mapfile -t lib_files < <(find lib/src -name "*.dart" -not \( -name "*.*freezed.dart" -o -name "*.*g.dart" -o -name "*lichess_icons.dart" \) )
+          mapfile -t test_files < <(find test -name "*.dart" -not \( -name "*.*freezed.dart" -o -name "*.*g.dart" \) )
+          dart format "${lib_files[@]}" "${test_files[@]}"
+          echo "### Files changed by dart format"
+          git diff --stat
+          echo "### Full diff"
+          git diff
+          git diff > format.patch
+
+      - name: Upload format patch
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: format-patch
+          path: format.patch
+          if-no-files-found: ignore
+
+  analyze:
+    name: Analyze (diagnose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: 🐦 Install flutter
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          cache: true
+          flutter-version-file: pubspec.yaml
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Code generation
+        run: dart run build_runner build
+
+      - name: Analyze
+        run: flutter analyze > analyze.txt 2>&1; status=$?; cat analyze.txt; exit 0
+
+      - name: Upload analyze output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: analyze-output
+          path: analyze.txt
+          if-no-files-found: ignore
+
+  unit-test:
+    name: Tests (diagnose, shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    env:
+      TOTAL_SHARDS: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: 🐦 Install flutter
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          cache: true
+          flutter-version-file: pubspec.yaml
+
+      - name: Install requirements for sqflite_common_ffi package
+        run: sudo apt-get -y install libsqlite3-0 libsqlite3-dev
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Code generation
+        run: dart run build_runner build
+
+      - name: Run unit tests
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mapfile -t files < <(find test -name '*_test.dart' | sort | awk -v n="$TOTAL_SHARDS" -v i="$SHARD" 'NR % n == i')
+          flutter test --reporter expanded "${files[@]}" > tests.txt 2>&1; status=$?
+          cat tests.txt | grep -E "\[E\]|Expected|Actual|Failed to load|Compilation failed|Error:|══" -A3 | head -n 400 || true
+          echo "exit status: $status"
+          exit 0
+
+      - name: Upload test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output-shard-${{ matrix.shard }}
+          path: tests.txt
+          if-no-files-found: ignore
