@@ -51,15 +51,12 @@ final chosenOexEngineProvider = Provider.autoDispose.family<OexEngine?, Evaluati
 OexEngine? findOexEngine(Iterable<OexEngine> engines, String id) =>
     engines.firstWhereOrNull((engine) => engine.id == id);
 
-class OexEngineRepository {
-  OexEngineRepository({
-    MethodChannel channel = const MethodChannel(kOexEnginesChannelName),
-    bool? isSupported,
-  }) : _channel = channel,
-       _isSupported = isSupported ?? (!kIsWeb && Platform.isAndroid);
-
-  final MethodChannel _channel;
-  final bool _isSupported;
+class OexEngineRepository({
+  MethodChannel channel = const MethodChannel(kOexEnginesChannelName),
+  bool? isSupported,
+}) {
+  final MethodChannel _channel = channel;
+  final bool _isSupported = isSupported ?? (!kIsWeb && Platform.isAndroid);
 
   Future<IList<OexEngine>> getOexEngines() async {
     if (!_isSupported) return const IListConst([]);

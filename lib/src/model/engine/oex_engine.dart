@@ -22,7 +22,7 @@ class const OexEngine({
   /// Provider app version code.
   final int versionCode = 0,
 }) {
-  factory OexEngine.fromMap(Map<Object?, Object?> map) {
+  factory .fromMap(Map<Object?, Object?> map) {
     return OexEngine(
       id: map['id']! as String,
       name: map['name']! as String,
@@ -61,7 +61,7 @@ class const ResolvedOexExecutable({
   required final String executablePath,
   required final String workingDirectory,
 }) {
-  factory ResolvedOexExecutable.fromMap(Map<Object?, Object?> map) {
+  factory .fromMap(Map<Object?, Object?> map) {
     return ResolvedOexExecutable(
       executablePath: map['executablePath']! as String,
       workingDirectory: map['workingDirectory']! as String,
