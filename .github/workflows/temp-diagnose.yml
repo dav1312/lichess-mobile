@@ -3,7 +3,7 @@ name: TEMP diagnose (remove after fixing)
 on:
   push:
     branches:
-      - oex
+      - temp-diagnose
   workflow_dispatch:
 
 permissions:
