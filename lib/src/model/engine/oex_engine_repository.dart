@@ -67,7 +67,7 @@ class OexEngineRepository({
       for (final item in rawList) {
         if (item is Map<Object?, Object?>) {
           try {
-            engines.add(OexEngine.fromMap(item));
+            engines.add(oexEngineFromMap(item));
           } catch (e, st) {
             _logger.warning('Skipping malformed OEX engine entry: $item', e, st);
           }
@@ -90,7 +90,7 @@ class OexEngineRepository({
         'fileName': engine.fileName,
       });
       if (raw == null) return null;
-      return ResolvedOexExecutable.fromMap(raw);
+      return resolvedOexExecutableFromMap(raw);
     } on MissingPluginException {
       return null;
     } on PlatformException catch (e, st) {
